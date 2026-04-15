@@ -1,8 +1,12 @@
 # Crowd Insight Dashboard — 交接文档
 
-> 最后更新：2026-04-15
-> 快照 Tag：`snapshot-20260415-1536`
-> 打包文件：`~/Desktop/crowd-insight-snapshot-20260415-1538.tar.gz` (291KB)
+> 最后更新：2026-04-15（16:45 更新：Step 2 已验证通过）
+> 最新验证 Tag：`verified-20260415-1645`
+> 上一个快照 Tag：`snapshot-20260415-1536`
+> 交接 Tag：`handoff-20260415-1613`
+> 打包文件：`~/Desktop/crowd-insight-verified-20260415-1645.tar.gz`
+> iCloud 备份：`~/Library/Mobile Documents/com~apple~CloudDocs/crowd-insight-verified-20260415-1645.tar.gz`
+> 旧打包文件：`~/Desktop/crowd-insight-snapshot-20260415-1538.tar.gz` (291KB)
 > 会话历史：`~/Desktop/crowd-insight-chat-history-20260415-1549.tar.gz` (6.8MB)
 
 ---
@@ -89,8 +93,11 @@ crowd-insight-dashboard/
 - 整体 dashboard 框架已搭好
 - 12 个可视化组件均已实现
 - 全局筛选 + 滚动联动 + 钻取面板已连通
-- **进行中任务：Step 2 — sub-bullet labels fixed width**
-  （子项标签固定宽度对齐，具体组件待确认，优先排查：`DrillDownPanel.tsx` / `TargetGroupsModal.tsx` / `MirrorBarChart.tsx`）
+- **Step 2 — sub-bullet labels fixed width（已完成并验证）**
+  - 落点：`src/components/MonthlySummary.tsx`
+  - 主徽章（规模趋势 / 结构趋势 / 月度 Highlight）：`width: 92px` 固定（L636）
+  - 结构趋势内 sub-bullet（MAU 视角 / DAU 视角 / MAU vs DAU）：`width: 88px` 固定（L606、L610、L614）
+  - 实地渲染测量：三个主徽章 x=117–209、三个 sub-bullet x=221–309，像素级对齐
 
 ---
 
@@ -106,8 +113,9 @@ crowd-insight-dashboard/
 
 ## 📋 下一步 TODO
 
-- [ ] 完成 Step 2：sub-bullet labels 固定宽度对齐
+- [x] ~~完成 Step 2：sub-bullet labels 固定宽度对齐~~（2026-04-15 已完成）
 - [ ] 回归测试：各图表在不同筛选条件下的表现
+- [ ] （可选优化）`MirrorBarChart.tsx` 底部 per-tier 小计行（`女 XX 亿 / 男 XX 亿`）数值宽度未固定，长数字与短数字混排时列会错位
 - [ ] （后续）替换 `fakeData.ts` 为真实数据源对接
 - [ ] （后续）响应式适配 / 移动端
 
@@ -125,16 +133,23 @@ crowd-insight-dashboard/
 
 ## 💾 恢复 / 回滚
 
-如果改坏了，回到快照：
+如果改坏了，回到已验证快照：
 ```bash
 cd ~/Desktop/Claude\ -\ people/crowd-insight-dashboard
-git reset --hard snapshot-20260415-1536
+git reset --hard verified-20260415-1645
 ```
 
 从打包文件重建：
 ```bash
 mkdir -p /tmp/restore && cd /tmp/restore
-tar -xzf ~/Desktop/crowd-insight-snapshot-20260415-1538.tar.gz
+tar -xzf ~/Desktop/crowd-insight-verified-20260415-1645.tar.gz
+cd crowd-insight-dashboard && npm install
+```
+
+iCloud 恢复（异地/换机）：
+```bash
+mkdir -p /tmp/restore && cd /tmp/restore
+tar -xzf ~/Library/Mobile\ Documents/com~apple~CloudDocs/crowd-insight-verified-20260415-1645.tar.gz
 cd crowd-insight-dashboard && npm install
 ```
 
@@ -144,7 +159,10 @@ cd crowd-insight-dashboard && npm install
 
 | 文件 | 用途 | 位置 |
 |---|---|---|
-| `crowd-insight-snapshot-20260415-1538.tar.gz` | 完整代码包（不含 node_modules） | `~/Desktop/` |
+| `crowd-insight-verified-20260415-1645.tar.gz` | **当前推荐** — Step 2 验证通过后的完整代码包 | `~/Desktop/` + iCloud Drive 根目录 |
+| `crowd-insight-snapshot-20260415-1538.tar.gz` | 初次快照（Step 2 进行中状态） | `~/Desktop/` |
 | `crowd-insight-chat-history-20260415-1549.tar.gz` | 原始对话历史（供复盘） | `~/Desktop/` |
 | `HANDOFF.md` | 本文档 | 项目根目录 |
-| Git tag `snapshot-20260415-1536` | 可回滚锚点 | 项目仓库 |
+| Git tag `verified-20260415-1645` | **当前推荐回滚锚点** — Step 2 已验证 | 项目仓库 |
+| Git tag `handoff-20260415-1613` | 初次交接时点 | 项目仓库 |
+| Git tag `snapshot-20260415-1536` | 初次快照时点 | 项目仓库 |
