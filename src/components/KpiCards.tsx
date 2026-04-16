@@ -340,7 +340,7 @@ const KpiCards: FC<Props> = ({
   onTargetGroupClick,
 }) => {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div className="grid grid-cols-2 gap-3">
       <TrendCard
         title="DAU 视图"
         metric="dau"

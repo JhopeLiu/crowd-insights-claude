@@ -469,6 +469,230 @@ function computeMonthlyHighlight(
   )
 }
 
+// ============================================================
+// V2.3 — 管理结论层（计算与文案分离）
+// ------------------------------------------------------------
+// 设计：本节所有"compose*"函数只接受聚合后数据并返回 ReactNode。
+// 后续接入更强的洞察工具时，只需替换 compose* 函数即可，不动数据层。
+// ============================================================
+
+interface ContributorBreakdown {
+  cell: CrowdCell
+  delta: number          // YoY 绝对增量（万）
+  sharePctOfPositive: number  // 占总「正向 YoY 净增」的百分比
+  sharePctOfNegative: number  // 占总「负向 YoY 净减」的百分比（用于 pressure）
+  yoyRate: number        // 自身 YoY %
+  scaleNow: number       // 当月 MAU
+}
+
+/** 找出 YoY 净增贡献最大 / 净减承压最大的人群（按 metric） */
+function computeTopContributorAndPressure(
+  monthData: MonthlyData,
+  metric: 'mau' | 'dau',
+): { contributor: ContributorBreakdown | null; pressure: ContributorBreakdown | null } {
+  const minScale = 50 // 万，过滤噪声格
+  const valid = monthData.cells.filter(c => (metric === 'mau' ? c.mau : c.dau) >= minScale)
+
+  const totalPositive = valid.reduce((s, c) => {
+    const d = metric === 'mau' ? c.mauYoyDelta : c.dauYoyDelta
+    return d > 0 ? s + d : s
+  }, 0)
+  const totalNegativeAbs = valid.reduce((s, c) => {
+    const d = metric === 'mau' ? c.mauYoyDelta : c.dauYoyDelta
+    return d < 0 ? s + Math.abs(d) : s
+  }, 0)
+
+  const make = (c: CrowdCell): ContributorBreakdown => {
+    const delta = metric === 'mau' ? c.mauYoyDelta : c.dauYoyDelta
+    return {
+      cell: c,
+      delta,
+      sharePctOfPositive: totalPositive > 0 ? (Math.max(0, delta) / totalPositive) * 100 : 0,
+      sharePctOfNegative: totalNegativeAbs > 0 ? (Math.max(0, -delta) / totalNegativeAbs) * 100 : 0,
+      yoyRate: metric === 'mau' ? c.mauYoy : c.dauYoy,
+      scaleNow: metric === 'mau' ? c.mau : c.dau,
+    }
+  }
+
+  const positive = [...valid]
+    .filter(c => (metric === 'mau' ? c.mauYoyDelta : c.dauYoyDelta) > 0)
+    .sort((a, b) => (metric === 'mau' ? b.mauYoyDelta - a.mauYoyDelta : b.dauYoyDelta - a.dauYoyDelta))
+  const negative = [...valid]
+    .filter(c => (metric === 'mau' ? c.mauYoyDelta : c.dauYoyDelta) < 0)
+    .sort((a, b) => (metric === 'mau' ? a.mauYoyDelta - b.mauYoyDelta : a.dauYoyDelta - b.dauYoyDelta))
+
+  return {
+    contributor: positive[0] ? make(positive[0]) : null,
+    pressure: negative[0] ? make(negative[0]) : null,
+  }
+}
+
+/** 隐藏风险：总盘 YoY > 0 时，是否有规模较大的关键人群在跌？ */
+interface HiddenRisk {
+  cell: CrowdCell
+  yoyRate: number
+  delta: number
+  scaleNow: number
+}
+function computeHiddenRisk(
+  monthData: MonthlyData,
+  totalMauYoy: number,
+): HiddenRisk | null {
+  // 仅当总盘 YoY 为正时才需要"提醒被掩盖的局部"
+  if (totalMauYoy <= 0) return null
+  const minScale = 200 // 万 — 必须是有体量的人群
+  const minDecline = -3 // YoY 跌幅要明显
+  const candidates = monthData.cells
+    .filter(c => c.mau >= minScale && c.mauYoy <= minDecline)
+    .sort((a, b) => a.mauYoyDelta - b.mauYoyDelta) // 绝对净减最大的
+  const top = candidates[0]
+  if (!top) return null
+  return { cell: top, yoyRate: top.mauYoy, delta: top.mauYoyDelta, scaleNow: top.mau }
+}
+
+// ===== 顶层聚合数据 =====
+interface MonthlyAggregates {
+  mauTrend: OverallTrend
+  dauTrend: OverallTrend
+  mauContributor: ContributorBreakdown | null
+  mauPressure: ContributorBreakdown | null
+  hiddenRisk: HiddenRisk | null
+}
+
+// ============================================================
+// 文案组合层（compose*）— 这些函数是「可替换接口」
+// 当未来接入更强的洞察工具时，只换这一层。
+// ============================================================
+
+/** 顶部金句：管理 leader 一眼能看到的本月核心判断 */
+function composeHeadline(agg: MonthlyAggregates): ReactNode {
+  const { mauTrend, dauTrend, hiddenRisk, mauContributor, mauPressure } = agg
+  const mauArrow = mauTrend.change >= 0 ? '+' : ''
+
+  // 三种情境：
+  // 1) 总盘正增长 + 隐藏风险 → "看似稳健但结构在恶化"
+  // 2) MAU 涨 + DAU 跌 → "规模仍涨但活跃在掉"
+  // 3) 默认 → "总盘 X%，最大引擎 Y / 最大承压 Z"
+  if (hiddenRisk && mauTrend.change > 0) {
+    return (
+      <>
+        本月整体 MAU{' '}
+        <strong style={{ color: COLORS.primary }}>{mauArrow}{mauTrend.change.toFixed(1)}%</strong>{' '}
+        看似稳健，但{' '}
+        <strong style={{ color: COLORS.negative }}>{cellLabel(hiddenRisk.cell)}</strong>{' '}
+        已 <strong style={{ color: COLORS.negative }}>{formatPct(hiddenRisk.yoyRate)}</strong>{' '}
+        — 总盘增长正在掩盖关键成熟人群的本质流失。
+      </>
+    )
+  }
+  if (mauTrend.change > 0 && dauTrend.change < 0) {
+    return (
+      <>
+        本月 MAU 仍 <strong style={{ color: COLORS.primary }}>{mauArrow}{mauTrend.change.toFixed(1)}%</strong>，
+        但 DAU 已 <strong style={{ color: COLORS.negative }}>{formatPct(dauTrend.change)}</strong>
+        — 规模拉新仍在但活跃留存正在弱化，需立即排查。
+      </>
+    )
+  }
+  if (mauContributor && mauPressure) {
+    return (
+      <>
+        本月整体{' '}
+        <strong style={{ color: mauTrend.change >= 0 ? COLORS.primary : COLORS.negative }}>
+          {mauArrow}{mauTrend.change.toFixed(1)}%
+        </strong>
+        ，增长由{' '}
+        <strong style={{ color: COLORS.primary }}>{cellLabel(mauContributor.cell)}</strong>{' '}
+        ({mauContributor.sharePctOfPositive.toFixed(0)}% 净增贡献) 拉动，
+        而{' '}
+        <strong style={{ color: COLORS.negative }}>{cellLabel(mauPressure.cell)}</strong>{' '}
+        是最大承压源。
+      </>
+    )
+  }
+  // 仅有正向贡献者（无显著承压源）— 仍要给出完整金句
+  if (mauContributor) {
+    return (
+      <>
+        本月整体 MAU{' '}
+        <strong style={{ color: mauTrend.change >= 0 ? COLORS.primary : COLORS.negative }}>
+          {mauArrow}{mauTrend.change.toFixed(1)}%
+        </strong>
+        ，增长主要由{' '}
+        <strong style={{ color: COLORS.primary }}>{cellLabel(mauContributor.cell)}</strong>{' '}
+        推动（贡献{' '}
+        <strong style={{ color: COLORS.primary }}>{mauContributor.sharePctOfPositive.toFixed(0)}%</strong>{' '}
+        净增），结构尚无显著承压点 — 节奏可保持。
+      </>
+    )
+  }
+  // 仅有承压源（极少见）
+  if (mauPressure) {
+    return (
+      <>
+        本月整体 MAU{' '}
+        <strong style={{ color: COLORS.negative }}>{mauArrow}{mauTrend.change.toFixed(1)}%</strong>
+        ，下行主因为{' '}
+        <strong style={{ color: COLORS.negative }}>{cellLabel(mauPressure.cell)}</strong>（YoY{' '}
+        <strong style={{ color: COLORS.negative }}>{formatPct(mauPressure.yoyRate)}</strong>），需立即排查。
+      </>
+    )
+  }
+  // 真·Fallback：极端情况下没有任何 cell 满足规模门槛
+  return (
+    <>
+      本月整体 MAU{' '}
+      <strong style={{ color: COLORS.primary }}>{mauArrow}{mauTrend.change.toFixed(1)}%</strong>
+      ，整体表现平稳，未识别出显著拐点信号。
+    </>
+  )
+}
+
+/** 增量来源：本月净增主要由谁贡献 */
+function composeIncrementSource(agg: MonthlyAggregates): ReactNode {
+  const c = agg.mauContributor
+  if (!c) return <span className="text-gray-400">本月无显著正向贡献人群</span>
+  const sizeBucket =
+    c.sharePctOfPositive >= 50 ? '超过一半' :
+    c.sharePctOfPositive >= 30 ? '约三分之一' :
+    c.sharePctOfPositive >= 15 ? '相当比例' : '一定比例'
+  return (
+    <>
+      <strong style={{ color: COLORS.primary }}>{cellLabel(c.cell)}</strong>{' '}
+      贡献{sizeBucket}净增（YoY +{formatWan(c.delta)}，占总正向增量{' '}
+      <strong style={{ color: COLORS.primary }}>{c.sharePctOfPositive.toFixed(0)}%</strong>），
+      自身 YoY <strong style={{ color: COLORS.primary }}>{formatPct(c.yoyRate)}</strong>。
+    </>
+  )
+}
+
+/** 承压源：结构恶化主要来自谁 */
+function composePressureSource(agg: MonthlyAggregates): ReactNode {
+  const p = agg.mauPressure
+  if (!p) return <span className="text-gray-400">本月无显著负向承压人群</span>
+  return (
+    <>
+      <strong style={{ color: COLORS.negative }}>{cellLabel(p.cell)}</strong>{' '}
+      持续承压（YoY {formatPct(p.yoyRate)}，净减 {formatWan(p.delta)}），占总承压量{' '}
+      <strong style={{ color: COLORS.negative }}>{p.sharePctOfNegative.toFixed(0)}%</strong>
+      ，是总盘结构恶化的主要来源。
+    </>
+  )
+}
+
+/** 隐藏风险：总盘掩盖的关键人群下行 */
+function composeHiddenRisk(agg: MonthlyAggregates): ReactNode {
+  const r = agg.hiddenRisk
+  if (!r) return <span className="text-gray-400">总盘增长基础健康，未发现被掩盖的关键风险点</span>
+  return (
+    <>
+      若只看总 MAU，会高估整体健康度 — <strong style={{ color: COLORS.negative }}>{cellLabel(r.cell)}</strong>{' '}
+      规模 {formatWan(r.scaleNow)} 但 YoY 已 <strong style={{ color: COLORS.negative }}>{formatPct(r.yoyRate)}</strong>
+      （净减 {formatWan(r.delta)}），需警惕被增量掩盖的成熟人群本质流失。
+    </>
+  )
+}
+
 // ============= Component =============
 
 const MonthlySummary: FC<Props> = ({
@@ -539,13 +763,26 @@ const MonthlySummary: FC<Props> = ({
     [mauStructure, dauStructure],
   )
 
-  // 月度 Highlight
+  // 月度 Highlight（旧）
   const monthlyHighlight = useMemo(
     () => computeMonthlyHighlight(filteredMonth, prevMonthData, filteredYoy, allMonths, month),
     [filteredMonth, prevMonthData, filteredYoy, allMonths, month],
   )
 
+  // ===== V2.3 新增：管理结论层聚合数据 =====
+  const aggregates = useMemo<MonthlyAggregates>(() => {
+    const { contributor, pressure } = computeTopContributorAndPressure(filteredMonth, 'mau')
+    return {
+      mauTrend,
+      dauTrend,
+      mauContributor: contributor,
+      mauPressure: pressure,
+      hiddenRisk: computeHiddenRisk(filteredMonth, mauTrend.change),
+    }
+  }, [filteredMonth, mauTrend, dauTrend])
+
   void contrib; void shift; void risk; void closing; void trend // 保留以备扩展
+  void monthlyHighlight // 旧版 highlight 暂保留，由新的 compose* 取代
 
   const periodLabel = `${month.replace('-', '/')} · ${compareMode === 'yoy' ? 'YoY' : 'MoM'}`
 
@@ -578,18 +815,36 @@ const MonthlySummary: FC<Props> = ({
   const section2dau: ReactNode = renderStructureSub(dauStructure)
   const section2compare: ReactNode = <>{compareInsight}</>
 
-  const section3: ReactNode = <>{monthlyHighlight}</>
+  // V2.3 — 新文案
+  const headline: ReactNode = composeHeadline(aggregates)
+  const incrementSource: ReactNode = composeIncrementSource(aggregates)
+  const pressureSource: ReactNode = composePressureSource(aggregates)
+  const hiddenRiskSentence: ReactNode = composeHiddenRisk(aggregates)
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
-      {/* Header — 一行：At a Glance | 本月核心判断 */}
-      <div className="mb-3 flex items-baseline justify-between gap-3 border-b border-gray-100 pb-2.5">
+    <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+      {/* Header — 一行：At a Glance | 本月核心判断 （字号上调） */}
+      <div className="mb-4 flex items-baseline justify-between gap-3 border-b border-gray-100 pb-3">
         <div className="flex items-baseline gap-2">
-          <span className="text-base font-bold" style={{ color: COLORS.primary }}>At a Glance</span>
+          <span className="text-lg font-bold" style={{ color: COLORS.primary }}>At a Glance</span>
           <span className="text-gray-300">|</span>
-          <span className="text-sm font-semibold text-gray-700">本月核心判断</span>
+          <span className="text-base font-semibold text-gray-700">本月核心判断</span>
         </div>
         <span className="text-xs font-medium text-gray-400">{periodLabel}</span>
+      </div>
+
+      {/* 顶部金句 — V2.3 NEW：管理 leader 一眼能看到的本月最重要判断 */}
+      <div
+        className="mb-4 rounded-lg px-4 py-3 text-[15px] font-medium leading-relaxed"
+        style={{
+          backgroundColor: aggregates.hiddenRisk
+            ? 'rgba(224, 85, 85, 0.06)'
+            : COLORS.primary + '0d',
+          color: '#1f2937',
+          borderLeft: `3px solid ${aggregates.hiddenRisk ? COLORS.negative : COLORS.primary}`,
+        }}
+      >
+        {headline}
       </div>
 
       {/* 3 sections */}
@@ -601,25 +856,43 @@ const MonthlySummary: FC<Props> = ({
 
         {/* Section 2 · 结构趋势 */}
         <SectionBlock label="结构趋势">
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             <li className="flex gap-2">
-              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 88 }}>MAU 视角</span>
+              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 100 }}>MAU 视角</span>
               <span className="flex-1">{section2mau}</span>
             </li>
             <li className="flex gap-2">
-              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 88 }}>DAU 视角</span>
+              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 100 }}>DAU 视角</span>
               <span className="flex-1">{section2dau}</span>
             </li>
             <li className="flex gap-2">
-              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 88 }}>MAU vs DAU</span>
+              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 100 }}>MAU vs DAU</span>
               <span className="flex-1">{section2compare}</span>
             </li>
           </ul>
         </SectionBlock>
 
-        {/* Section 3 · 月度视角 */}
-        <SectionBlock label="月度 Highlight">
-          {section3}
+        {/* Section 3 · 本月动因 — V2.3 升级版：3 个 sub-bullet */}
+        <SectionBlock label="本月动因">
+          <ul className="space-y-1.5">
+            <li className="flex gap-2">
+              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 100 }}>增量来源</span>
+              <span className="flex-1">{incrementSource}</span>
+            </li>
+            <li className="flex gap-2">
+              <span className="inline-block shrink-0 font-semibold text-gray-700" style={{ width: 100 }}>承压源</span>
+              <span className="flex-1">{pressureSource}</span>
+            </li>
+            <li className="flex gap-2">
+              <span
+                className="inline-block shrink-0 font-semibold"
+                style={{ width: 100, color: aggregates.hiddenRisk ? COLORS.negative : '#374151' }}
+              >
+                隐藏风险
+              </span>
+              <span className="flex-1">{hiddenRiskSentence}</span>
+            </li>
+          </ul>
         </SectionBlock>
       </div>
     </div>
@@ -629,14 +902,14 @@ const MonthlySummary: FC<Props> = ({
 /** 每段有一个小标签 + 内容 —— 标签固定宽度让 bullets 左对齐 */
 function SectionBlock({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 text-[13.5px] leading-relaxed text-gray-700">
+    <div className="flex gap-3 text-[14px] leading-relaxed text-gray-700">
       <span
-        className="flex shrink-0 items-center justify-center whitespace-nowrap rounded-md text-[11px] font-medium"
+        className="flex shrink-0 items-center justify-center whitespace-nowrap rounded-md text-[11.5px] font-medium"
         style={{
           backgroundColor: COLORS.primary + '12',
           color: COLORS.primary,
-          width: 92,
-          height: 22,
+          width: 96,
+          height: 24,
           marginTop: '2px',
         }}
       >

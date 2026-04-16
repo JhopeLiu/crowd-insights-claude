@@ -93,6 +93,7 @@ function buildOption(
   compareMode: 'mom' | 'yoy',
   selectedCell: SelectedCell | null,
   onCellClick: (cell: SelectedCell) => void,
+  hoveredCatIdx: number | null,
 ) {
   // Y-axis labels:
   // - leftmost ('scale') column: full "城市线 年龄" label
@@ -156,17 +157,19 @@ function buildOption(
     }
   }
 
-  // Top 5 by scale per gender → use darker fill
+  // 每列各自的 Top 5（按性别分别取）
+  // - scale 列：Top 5 规模
+  // - delta 列：Top 5 同比增量（按绝对值）
+  // - remaining 列：Top 5 剩余空间
+  // 这些 cell 保持高饱和度 + 深色填充；其余 cell 全部降到 0.4 透明度作为背景分布
   const topIndices = new Set<string>()
-  if (column === 'scale' || column === 'delta') {
-    for (const gender of genders) {
-      const sorted = allValues
-        .filter(v => v.gender === gender)
-        .sort((a, b) => b.absValue - a.absValue)
-      sorted.slice(0, 5).forEach(v => {
-        topIndices.add(`${v.gender}-${v.catIdx}`)
-      })
-    }
+  for (const gender of genders) {
+    const sorted = allValues
+      .filter(v => v.gender === gender)
+      .sort((a, b) => b.absValue - a.absValue)
+    sorted.slice(0, 5).forEach(v => {
+      topIndices.add(`${v.gender}-${v.catIdx}`)
+    })
   }
 
   for (const gender of genders) {
@@ -201,21 +204,29 @@ function buildOption(
       }
 
       const selected = isSelected(gender, cat.tier, cat.age, selectedCell)
-      const hasSelection = selectedCell !== null
-      const opacity = hasSelection ? (selected ? 1 : 0.4) : 1
-
       const key = `${gender}-${idx}`
       const isTop = topIndices.has(key)
-      const fill = isTop ? darkColor : baseColor
+      const isHoveredRow = hoveredCatIdx === idx
+
+      // 视觉策略（优先级从高到低）：
+      // 1) selected：描边 + 满色 + 深色
+      // 2) hover 同行：所有列同步抬到 0.95 透明度（即使非 Top 也会临时变亮）
+      // 3) Top 5：满色 + 深色（当前关注）
+      // 4) 其余 cell：浅色 + 0.4 透明度（背景分布）
+      const fill = (selected || isTop) ? darkColor : baseColor
+      let opacity = selected ? 1 : isTop ? 1 : 0.4
+      if (isHoveredRow) opacity = Math.max(opacity, 0.95)
 
       return {
         value: displayValue,
         itemStyle: {
           color: fill,
           opacity,
+          borderColor: selected ? COLORS.primary : 'transparent',
+          borderWidth: selected ? 2 : 0,
         },
         // Store metadata for click handling
-        _meta: { gender, cityTier: cat.tier, ageGroup: cat.age },
+        _meta: { gender, cityTier: cat.tier, ageGroup: cat.age, catIdx: idx },
       }
     })
 
@@ -363,6 +374,9 @@ const MirrorBarChart: FC<Props> = ({
     defaultMetric ?? legacyMetric ?? 'mau',
   )
 
+  // Hover state — 当鼠标悬浮任一列的 bar 时，所有列同步高亮该 Y 行（city tier × age）
+  const [hoveredCatIdx, setHoveredCatIdx] = useState<number | null>(null)
+
   // Module-level comparison is fixed to YoY (global compare toggle removed).
   const compareMode: 'mom' | 'yoy' = 'yoy'
 
@@ -386,10 +400,11 @@ const MirrorBarChart: FC<Props> = ({
           compareMode,
           selectedCell,
           onCellClick,
+          hoveredCatIdx,
         ),
       ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [categories, filteredCells, metric, compareMode, selectedCell, onCellClick],
+    [categories, filteredCells, metric, compareMode, selectedCell, onCellClick, hoveredCatIdx],
   )
 
   const scaleSubtotals = useMemo(
@@ -412,6 +427,19 @@ const MirrorBarChart: FC<Props> = ({
         ageGroup: meta.ageGroup,
       })
     }
+  }
+
+  // Hover bar → 同步高亮三列同行
+  const handleChartMouseOver = (params: {
+    data?: { _meta?: { catIdx?: number } }
+  }) => {
+    const idx = params.data?._meta?.catIdx
+    if (typeof idx === 'number') setHoveredCatIdx(idx)
+  }
+
+  // 整个 chart 离开 → 清掉高亮
+  const handleChartGlobalOut = () => {
+    setHoveredCatIdx(null)
   }
 
   // Chart height: enough to show 30 rows + 2 tier-divider spacers without clipping.
@@ -453,32 +481,41 @@ const MirrorBarChart: FC<Props> = ({
         </div>
       </div>
 
-      {/* Legend row */}
-      <div className="flex items-center gap-4 mb-2 flex-wrap">
-        <div className="flex items-center gap-1 text-xs text-gray-500">
-          <span
-            className="inline-block w-3 h-3 rounded-sm"
-            style={{ backgroundColor: COLORS.female }}
-          />
-          女(左)
+      {/* Legend row — 改为「关注度三档」体系 */}
+      <div className="flex items-center gap-4 mb-2 flex-wrap text-[11px] text-gray-500">
+        {/* 性别方向（女左/男右） */}
+        <div className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.female }} />
+          女（左）
         </div>
-        <div className="flex items-center gap-1 text-xs text-gray-500">
-          <span
-            className="inline-block w-3 h-3 rounded-sm"
-            style={{ backgroundColor: COLORS.male }}
-          />
-          男(右)
+        <div className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.male }} />
+          男（右）
         </div>
-        <div className="flex items-center gap-1 text-xs text-gray-500">
+
+        <span className="h-3 w-px bg-gray-200" />
+
+        {/* 关注度三档 */}
+        <div className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.femaleDark }} />
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.maleDark }} />
+          <span className="ml-0.5">深色 = 当前关注（每列 Top 5：规模 / 增量 / 空间）</span>
+        </div>
+        <div className="flex items-center gap-1">
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.female, opacity: 0.4 }} />
+          <span className="inline-block w-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.male, opacity: 0.4 }} />
+          <span className="ml-0.5">浅色 = 背景分布</span>
+        </div>
+        <div className="flex items-center gap-1">
           <span
             className="inline-block w-3 h-3 rounded-sm"
-            style={{ backgroundColor: COLORS.femaleDark }}
+            style={{
+              backgroundColor: COLORS.maleDark,
+              outline: `2px solid ${COLORS.primary}`,
+              outlineOffset: '-2px',
+            }}
           />
-          <span
-            className="inline-block w-3 h-3 rounded-sm"
-            style={{ backgroundColor: COLORS.maleDark }}
-          />
-          Top 5 加深
+          <span className="ml-0.5">描边 = 选中人群</span>
         </div>
       </div>
 
@@ -489,7 +526,11 @@ const MirrorBarChart: FC<Props> = ({
             option={opt}
             style={{ height: CHART_HEIGHT }}
             opts={{ renderer: 'svg' }}
-            onEvents={{ click: handleChartClick }}
+            onEvents={{
+              click: handleChartClick,
+              mouseover: handleChartMouseOver,
+              globalout: handleChartGlobalOut,
+            }}
           />
         ))}
       </div>
@@ -513,6 +554,21 @@ const MirrorBarChart: FC<Props> = ({
               })}
           </div>
         ))}
+      </div>
+
+      {/* 怎么读这张图 — 简短使用说明 */}
+      <div
+        className="mt-3 pt-2 border-t border-gray-100 text-[10.5px] leading-relaxed text-gray-500"
+      >
+        <span className="font-medium text-gray-600">💡 怎么读：</span>
+        每行 = 一个细分人群（城市线 × 年龄）；女在左，男在右。三列分别看
+        <span className="mx-0.5 text-gray-700">「现在多大 / 一年涨了多少 / 还能涨多少」</span>
+        。
+        <span className="mx-1 text-gray-300">·</span>
+        <span className="text-gray-700">深色</span>是本列 Top 5 重点关注，<span className="text-gray-700">浅色</span>是背景分布。
+        <span className="mx-1 text-gray-300">·</span>
+        鼠标 <span className="text-gray-700">悬浮一行</span> → 三列同步高亮该人群；
+        <span className="text-gray-700">点击</span> → 在所有图表锁定该人群联动。
       </div>
     </div>
   )

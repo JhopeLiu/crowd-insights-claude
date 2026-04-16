@@ -87,9 +87,6 @@ export default function Dashboard() {
             <h1 className="text-xl font-bold text-gray-900 leading-tight">
               人群洞察决策看板
             </h1>
-            <p className="mt-0.5 text-xs text-gray-500">
-              看清人群增长趋势，结合规模增长、结构变化、剩余空间综合判断当前增长是否符合预期
-            </p>
           </div>
           {/* 全局筛选 */}
           <div className="shrink-0">

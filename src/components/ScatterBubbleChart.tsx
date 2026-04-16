@@ -96,53 +96,90 @@ function colorForCell(cell: CrowdCell, mode: ColorMode): string {
   return colorForAge(cell.ageGroup)
 }
 
-/** Generate quadrant insight text (2-3 sentences). */
+/**
+ * Generate quadrant insight text (2-3 sharp sentences).
+ *
+ * 关键设计原则（V2.3）：
+ * - 气泡【位置】反映"现在/趋势"：增速 × 粘性
+ * - 气泡【大小】反映"还能涨多少"：剩余空间 = 投入优先级的关键判断变量
+ * - 因此输出应优先识别：
+ *   1) 高 ROI（拉新待留存 + 核心增长引擎中，剩余空间大）→ 该加码
+ *   2) 已近天花板（核心增长引擎但剩余空间小）→ ROI 边际下降
+ *   3) 应止损（结构挤压区 + 剩余空间小）→ 战略放弃
+ */
 function generateQuadrantInsight(
   points: Point[],
   metric: 'mau' | 'dau',
-  compareMode: 'mom' | 'yoy',
+  _compareMode: 'mom' | 'yoy',
   medianX: number,
   medianY: number,
 ): string {
   if (points.length === 0) return '当前筛选下没有数据。'
 
   const metricLabel = metric === 'mau' ? 'MAU' : 'DAU'
-  const compareLabel = compareMode === 'mom' ? 'MoM' : 'YoY'
 
-  // Categorize into quadrants
-  const star = points.filter(p => p.x >= medianX && p.y >= medianY) // 高增高粘
-  const stable = points.filter(p => p.x < medianX && p.y >= medianY) // 低增高粘
-  const volume = points.filter(p => p.x >= medianX && p.y < medianY) // 高增低粘
-  const warn = points.filter(p => p.x < medianX && p.y < medianY) // 低增低粘
+  // 4 个象限
+  const engine = points.filter(p => p.x >= medianX && p.y >= medianY) // 核心增长引擎
+  const root = points.filter(p => p.x < medianX && p.y >= medianY) // 存量根基
+  const acquire = points.filter(p => p.x >= medianX && p.y < medianY) // 拉新待留存
+  const press = points.filter(p => p.x < medianX && p.y < medianY) // 结构挤压区
 
-  const totalScale = points.reduce((s, p) => s + p.scale, 0)
-  const starScale = star.reduce((s, p) => s + p.scale, 0)
-  const starPct = totalScale > 0 ? (starScale / totalScale) * 100 : 0
+  // 全局剩余空间中位数 — 用于判定"大小"
+  const allSpaces = points.map(p => p.remainingSpace).sort((a, b) => a - b)
+  const medianSpace = allSpaces[Math.floor(allSpaces.length / 2)] || 0
 
-  // Build sentence 1: star quadrant composition
-  const starFemale = star.filter(p => p.cell.gender === '女').length
-  const starLowerTier = star.filter(p => p.cell.cityTier === '三线及以下').length
-  const sentence1 =
-    star.length > 0
-      ? `明星象限聚集 ${star.length} 个高${metricLabel}-高粘性人群（其中女性 ${starFemale} 个、三线下沉 ${starLowerTier} 个），合计规模约 ${formatWan(starScale)}，占筛选总量 ${starPct.toFixed(0)}%。`
-      : `当前没有人群同时落在高${metricLabel}-高粘性象限，需关注${compareLabel}增速结构。`
+  // Helper：取一个数组里剩余空间最大的人群
+  const topBySpace = (arr: Point[]): Point | null =>
+    arr.length === 0 ? null : [...arr].sort((a, b) => b.remainingSpace - a.remainingSpace)[0]
+  // Helper：剩余空间最小的人群
+  const lowestBySpace = (arr: Point[]): Point | null =>
+    arr.length === 0 ? null : [...arr].sort((a, b) => a.remainingSpace - b.remainingSpace)[0]
 
-  // Build sentence 2: warn quadrant
-  const warnHighTier = warn.filter(p => p.cell.cityTier === '一线新一线').length
-  const warnOlder = warn.filter(p => {
-    const i = AGE_GROUPS.indexOf(p.cell.ageGroup)
-    return i >= AGE_GROUPS.indexOf('40-44')
-  }).length
-  const warnScale = warn.reduce((s, p) => s + p.scale, 0)
-  const sentence2 =
-    warn.length > 0
-      ? `需警惕象限有 ${warn.length} 个人群（高线 ${warnHighTier} 个、40+ ${warnOlder} 个），规模约 ${formatWan(warnScale)} 但${compareLabel}增速持续偏弱。`
-      : '需警惕象限暂无人群，结构相对健康。'
+  // ===== 句 1：高 ROI 加码建议 =====
+  // 优先看「拉新待留存」象限（增速高但粘性弱），其次「核心增长引擎」象限
+  // 必须剩余空间 > 中位数才算高 ROI
+  const acquireHighROI = topBySpace(acquire.filter(p => p.remainingSpace > medianSpace))
+  const engineHighROI = topBySpace(engine.filter(p => p.remainingSpace > medianSpace))
+  let s1: string
+  if (acquireHighROI) {
+    s1 = `📈 ${acquireHighROI.label} 增速领先但粘性弱、剩余空间 ${formatWan(acquireHighROI.remainingSpace)}，是当下投入回报比最高的人群 — 建议优先补留存与活跃机制。`
+  } else if (engineHighROI) {
+    s1 = `📈 ${engineHighROI.label} 已是核心增长引擎且仍有 ${formatWan(engineHighROI.remainingSpace)} 空间，建议持续加大供给倾斜。`
+  } else {
+    s1 = `📈 当前筛选下没有"增速强 + 剩余空间大"的明确高 ROI 人群，可放宽筛选或拉长时间窗再观察。`
+  }
 
-  // Build sentence 3: stable & volume tradeoff
-  const sentence3 = `稳定基本盘 ${stable.length} 个、有量不粘 ${volume.length} 个，建议在前者中挖掘留存深化机会、对后者加强活跃运营。`
+  // ===== 句 2：核心引擎中已近天花板的提醒 =====
+  // 核心增长引擎象限里剩余空间偏小的 → ROI 边际下降，加码要审慎
+  const cappedEngine = engine.filter(p => p.remainingSpace < medianSpace)
+  let s2: string
+  if (cappedEngine.length > 0) {
+    const c = lowestBySpace(cappedEngine)!
+    s2 = `⚠️ ${c.label} 虽落在核心引擎象限，但剩余空间仅 ${formatWan(c.remainingSpace)}，已接近天花板 — 加码 ROI 有限，应转向防守与精细化运营。`
+  } else if (engine.length > 0) {
+    s2 = `✅ 核心引擎象限的人群剩余空间普遍充足，加码节奏可保持。`
+  } else {
+    s2 = `⚠️ 核心引擎象限暂无人群，整体${metricLabel}-粘性结构偏弱。`
+  }
 
-  return `${sentence1} ${sentence2} ${sentence3}`
+  // ===== 句 3：止损/战略放弃信号 =====
+  // 结构挤压区 + 剩余空间小 → 应放弃；剩余空间大 → 仍有翻盘机会
+  const stopLoss = press.filter(p => p.remainingSpace < medianSpace)
+  const pressTurnaround = topBySpace(press.filter(p => p.remainingSpace > medianSpace))
+  let s3: string
+  if (stopLoss.length > 0) {
+    const c = lowestBySpace(stopLoss)!
+    s3 = `🛑 ${c.label} 同时陷入低增速 + 低粘性 + 剩余空间仅 ${formatWan(c.remainingSpace)}，建议止损或战略放弃，资源转投上述高 ROI 人群。`
+  } else if (pressTurnaround) {
+    s3 = `🔄 结构挤压区的 ${pressTurnaround.label} 仍有 ${formatWan(pressTurnaround.remainingSpace)} 空间，可作为翻盘候选定向投入。`
+  } else {
+    s3 = `✅ 结构挤压区暂无明显止损人群。`
+  }
+
+  // 附：象限分布一行
+  const tail = `当前 4 象限分布：核心引擎 ${engine.length} · 存量根基 ${root.length} · 拉新待留存 ${acquire.length} · 结构挤压 ${press.length}。`
+
+  return `${s1}\n${s2}\n${s3}\n${tail}`
 }
 
 const ScatterBubbleChart: FC<Props> = ({
@@ -355,6 +392,14 @@ const ScatterBubbleChart: FC<Props> = ({
         type: 'value' as const,
         min: xLow,
         max: xHigh,
+        // 轴线末端加箭头，强化"低 → 高"方向语义
+        axisLine: {
+          show: true,
+          symbol: ['none', 'arrow'] as [string, string],
+          symbolSize: [8, 10] as [number, number],
+          symbolOffset: [0, 6] as [number, number],
+          lineStyle: { color: COLORS.gray },
+        },
         axisLabel: {
           fontSize: 10,
           color: COLORS.gray,
@@ -370,6 +415,13 @@ const ScatterBubbleChart: FC<Props> = ({
         type: 'value' as const,
         min: yLow,
         max: yHigh,
+        axisLine: {
+          show: true,
+          symbol: ['none', 'arrow'] as [string, string],
+          symbolSize: [8, 10] as [number, number],
+          symbolOffset: [0, 6] as [number, number],
+          lineStyle: { color: COLORS.gray },
+        },
         axisLabel: {
           fontSize: 10,
           color: COLORS.gray,
@@ -378,13 +430,14 @@ const ScatterBubbleChart: FC<Props> = ({
         splitLine: { lineStyle: { color: '#F3F4F6' } },
       },
       graphic: [
-        // Top-right: 明星人群
+        // ===== 4 象限标签（V2.3：业务动作型命名）=====
+        // Top-right: 核心增长引擎（高增·高粘）— 蓝色高亮，对应"加码"
         {
           type: 'text' as const,
           right: 60,
           top: 40,
           style: {
-            text: '明星人群',
+            text: '核心增长引擎',
             fontSize: 12,
             fill: COLORS.primaryLight,
             fontWeight: 'bold' as const,
@@ -394,19 +447,15 @@ const ScatterBubbleChart: FC<Props> = ({
           type: 'text' as const,
           right: 60,
           top: 56,
-          style: {
-            text: starSummary,
-            fontSize: 10,
-            fill: COLORS.gray,
-          },
+          style: { text: starSummary, fontSize: 10, fill: COLORS.gray },
         },
-        // Top-left: 稳定基本盘（白底，灰文字）
+        // Top-left: 存量根基（低增·高粘）— 中性灰，对应"守住"
         {
           type: 'text' as const,
           left: 70,
           top: 40,
           style: {
-            text: '稳定基本盘',
+            text: '存量根基',
             fontSize: 12,
             fill: COLORS.gray,
             fontWeight: 'bold' as const,
@@ -416,19 +465,15 @@ const ScatterBubbleChart: FC<Props> = ({
           type: 'text' as const,
           left: 70,
           top: 56,
-          style: {
-            text: stableSummary,
-            fontSize: 10,
-            fill: COLORS.gray,
-          },
+          style: { text: stableSummary, fontSize: 10, fill: COLORS.gray },
         },
-        // Bottom-right: 有量不粘（白底，灰文字）
+        // Bottom-right: 拉新待留存（高增·低粘）— 中性灰，对应"补留存"
         {
           type: 'text' as const,
           right: 60,
           bottom: 60,
           style: {
-            text: '有量不粘',
+            text: '拉新待留存',
             fontSize: 12,
             fill: COLORS.gray,
             fontWeight: 'bold' as const,
@@ -438,19 +483,15 @@ const ScatterBubbleChart: FC<Props> = ({
           type: 'text' as const,
           right: 60,
           bottom: 46,
-          style: {
-            text: volumeSummary,
-            fontSize: 10,
-            fill: COLORS.gray,
-          },
+          style: { text: volumeSummary, fontSize: 10, fill: COLORS.gray },
         },
-        // Bottom-left: 需警惕
+        // Bottom-left: 结构挤压区（低增·低粘）— 红色警示，对应"止损"
         {
           type: 'text' as const,
           left: 70,
           bottom: 60,
           style: {
-            text: '需警惕',
+            text: '结构挤压区',
             fontSize: 12,
             fill: COLORS.negative,
             fontWeight: 'bold' as const,
@@ -460,10 +501,52 @@ const ScatterBubbleChart: FC<Props> = ({
           type: 'text' as const,
           left: 70,
           bottom: 46,
+          style: { text: warnSummary, fontSize: 10, fill: COLORS.gray },
+        },
+
+        // ===== 轴向方向标 — 让"低→高"语义无需脑补 =====
+        // 横轴左端: 低增速
+        {
+          type: 'text' as const,
+          left: 60,
+          bottom: 22,
           style: {
-            text: warnSummary,
+            text: '← 低增速',
             fontSize: 10,
-            fill: COLORS.gray,
+            fill: COLORS.grayLight,
+          },
+        },
+        // 横轴右端: 高增速
+        {
+          type: 'text' as const,
+          right: 50,
+          bottom: 22,
+          style: {
+            text: '高增速 →',
+            fontSize: 10,
+            fill: COLORS.grayLight,
+          },
+        },
+        // 纵轴顶端: 高粘性
+        {
+          type: 'text' as const,
+          left: 12,
+          top: 18,
+          style: {
+            text: '↑ 高粘性',
+            fontSize: 10,
+            fill: COLORS.grayLight,
+          },
+        },
+        // 纵轴底端: 低粘性
+        {
+          type: 'text' as const,
+          left: 12,
+          bottom: 60,
+          style: {
+            text: '低粘性 ↓',
+            fontSize: 10,
+            fill: COLORS.grayLight,
           },
         },
       ],
@@ -576,13 +659,13 @@ const ScatterBubbleChart: FC<Props> = ({
         notMerge={true}
       />
 
-      {/* AI summary box */}
+      {/* AI summary box — 投入优先级洞察 */}
       <div
-        className="mt-3 p-4 rounded border text-xs leading-relaxed"
+        className="mt-3 p-4 rounded border text-xs leading-relaxed whitespace-pre-line"
         style={{ backgroundColor: COLORS.cardBg, borderColor: COLORS.grayLight, color: '#374151' }}
       >
-        <div className="text-[11px] font-medium mb-1" style={{ color: COLORS.primary }}>
-          📊 视图洞察
+        <div className="text-[11px] font-medium mb-1.5" style={{ color: COLORS.primary }}>
+          📊 投入优先级洞察 <span className="font-normal text-gray-400">· 位置=趋势，气泡大小=剩余空间</span>
         </div>
         <div>{insight}</div>
       </div>
