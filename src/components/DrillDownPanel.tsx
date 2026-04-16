@@ -409,14 +409,14 @@ export default function DrillDownPanel({
               formatWan(dauValue),
               formatPct(dauRate),
               dauRate,
-              metric === 'dau',
+              false,
             )}
             {renderMetricBlock(
               'MAU 当前规模',
               formatWan(mauValue),
               formatPct(mauRate),
               mauRate,
-              metric === 'mau',
+              false,
             )}
             {renderMetricBlock(
               'D/M 粘性',

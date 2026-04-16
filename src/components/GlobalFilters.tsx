@@ -21,21 +21,39 @@ export default function GlobalFilters({ filter, onFilterChange }: Props) {
   const startIdx = MONTHS.indexOf(filter.monthRangeStart as typeof MONTHS[number])
   const endIdx = MONTHS.indexOf(filter.month as typeof MONTHS[number])
 
+  // 区间月数（含两端）
+  const safeStart = Math.max(0, startIdx)
+  const safeEnd = Math.max(0, endIdx)
+  const rangeMonths = safeEnd - safeStart + 1
+  const sliceMonth = MONTHS[safeEnd].replace('-', '/')
+  const startMonthLabel = MONTHS[safeStart].replace('-', '/')
+
   return (
     <div className="flex items-center gap-3">
       {/* 时间区间 */}
-      <div className="flex items-center gap-2 min-w-[260px]">
-        <span className="whitespace-nowrap text-[11px] text-gray-500">时间</span>
-        <PeriodRangeSlider
-          startIdx={Math.max(0, startIdx)}
-          endIdx={Math.max(0, endIdx)}
-          onChange={(s, e) =>
-            onFilterChange({
-              monthRangeStart: MONTHS[s],
-              month: MONTHS[e],
-            })
-          }
-        />
+      <div className="flex flex-col gap-0.5 min-w-[300px]">
+        <div className="flex items-center gap-2">
+          <span className="whitespace-nowrap text-[11px] text-gray-500">时间</span>
+          <PeriodRangeSlider
+            startIdx={safeStart}
+            endIdx={safeEnd}
+            onChange={(s, e) =>
+              onFilterChange({
+                monthRangeStart: MONTHS[s],
+                month: MONTHS[e],
+              })
+            }
+          />
+        </div>
+        {/* 选中含义说明（双端拖动） */}
+        <div className="flex items-center justify-between gap-2 pl-7 pr-1 text-[10px] leading-tight text-gray-400">
+          <span>
+            当前切片：<span className="font-medium text-gray-600">{sliceMonth}</span> 当月数据
+          </span>
+          <span title="拖动左右两端调整区间">
+            趋势区间：{startMonthLabel} → {sliceMonth}（{rangeMonths} 月）
+          </span>
+        </div>
       </div>
 
       <div className="h-5 w-px bg-gray-200" />
