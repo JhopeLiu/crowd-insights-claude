@@ -838,9 +838,9 @@ const MonthlySummary: FC<Props> = ({
         className="mb-4 rounded-lg px-4 py-3 text-[15px] font-medium leading-relaxed"
         style={{
           backgroundColor: aggregates.hiddenRisk
-            ? 'rgba(224, 85, 85, 0.06)'
+            ? 'rgba(184,81,63, 0.06)'
             : COLORS.primary + '0d',
-          color: '#1f2937',
+          color: '#26251D',
           borderLeft: `3px solid ${aggregates.hiddenRisk ? COLORS.negative : COLORS.primary}`,
         }}
       >
@@ -886,7 +886,7 @@ const MonthlySummary: FC<Props> = ({
             <li className="flex gap-2">
               <span
                 className="inline-block shrink-0 font-semibold"
-                style={{ width: 100, color: aggregates.hiddenRisk ? COLORS.negative : '#374151' }}
+                style={{ width: 100, color: aggregates.hiddenRisk ? COLORS.negative : '#3D3B33' }}
               >
                 隐藏风险
               </span>

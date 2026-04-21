@@ -132,7 +132,7 @@ const Delta: FC<{ value: number | null; mode: 'pct' | 'pt' }> = ({ value, mode }
     return <span className="text-gray-400">—</span>
   }
   const positive = value > 0
-  const color = positive ? '#3B82F6' : '#E05555'
+  const color = positive ? '#D97757' : '#B8513F'
   const arrow = positive ? '▲' : '▼'
   const sign = positive ? '+' : ''
   const suffix = mode === 'pct' ? '%' : 'pt'
@@ -208,9 +208,9 @@ const TrendCard: FC<{
       tooltip: {
         trigger: 'axis',
         backgroundColor: '#FFFFFF',
-        borderColor: '#E5E7EB',
+        borderColor: '#E8E6DC',
         borderWidth: 1,
-        textStyle: { color: '#374151', fontSize: 12 },
+        textStyle: { color: '#3D3B33', fontSize: 12 },
         axisPointer: { type: 'shadow' },
         formatter: (params: Array<{ axisValue: string; seriesName: string; value: number; color: string }>) => {
           if (!params || params.length === 0) return ''
@@ -219,13 +219,13 @@ const TrendCard: FC<{
             .map((p) => {
               return `<div style="display:flex;align-items:center;gap:6px;">
                 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${p.color};"></span>
-                <span style="color:#6B7280;">${p.seriesName}</span>
-                <span style="margin-left:auto;font-weight:600;color:#111827;">${formatWan(p.value)}</span>
+                <span style="color:#82807A;">${p.seriesName}</span>
+                <span style="margin-left:auto;font-weight:600;color:#141413;">${formatWan(p.value)}</span>
               </div>`
             })
             .join('')
           return `<div style="font-size:12px;min-width:160px;">
-            <div style="color:#6B7280;margin-bottom:4px;">${month}</div>
+            <div style="color:#82807A;margin-bottom:4px;">${month}</div>
             ${lines}
           </div>`
         },
@@ -233,10 +233,10 @@ const TrendCard: FC<{
       xAxis: {
         type: 'category',
         data: series.months,
-        axisLine: { lineStyle: { color: '#E5E7EB' } },
+        axisLine: { lineStyle: { color: '#E8E6DC' } },
         axisTick: { show: false },
         axisLabel: {
-          color: '#6B7280',
+          color: '#82807A',
           fontSize: 10,
           formatter: (v: string) => v.slice(2),
         },
@@ -245,9 +245,9 @@ const TrendCard: FC<{
         type: 'value',
         axisLine: { show: false },
         axisTick: { show: false },
-        splitLine: { lineStyle: { color: '#F3F4F6' } },
+        splitLine: { lineStyle: { color: '#F0EDE2' } },
         axisLabel: {
-          color: '#9CA3AF',
+          color: '#A8A69E',
           fontSize: 10,
           formatter: (v: number) => formatWan(v),
         },
@@ -257,7 +257,7 @@ const TrendCard: FC<{
           name: '全体',
           type: 'bar',
           data: series.totalValues,
-          itemStyle: { color: '#D1D5DB', borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: '#CFCCBF', borderRadius: [2, 2, 0, 0] },
           barMaxWidth: 22,
           z: 1,
         },

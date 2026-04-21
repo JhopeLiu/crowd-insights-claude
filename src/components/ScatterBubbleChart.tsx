@@ -46,9 +46,9 @@ function median(values: number[]): number {
 
 // Color palettes
 const CITY_TIER_COLORS: Record<CityTier, string> = {
-  '一线新一线': '#1D4ED8', // 深蓝
-  '二线': '#3B82F6',       // 中蓝
-  '三线及以下': '#93C5FD', // 浅蓝
+  '一线新一线': '#C96442', // 深蓝
+  '二线': '#D97757',       // 中蓝
+  '三线及以下': '#EBAD94', // 浅蓝
 }
 
 /** Interpolate hex color between two endpoints; t in [0,1] */
@@ -75,9 +75,9 @@ function colorForAge(age: AgeGroup): string {
   const idx = AGE_GROUPS.indexOf(age)
   const n = AGE_GROUPS.length
   const t = n > 1 ? idx / (n - 1) : 0
-  const GRAY = '#6B7280'
+  const GRAY = '#82807A'
   const WHITE = '#FFFFFF'
-  const BLUE = '#3B82F6'
+  const BLUE = '#D97757'
   if (t <= 0.5) {
     // gray → white on the first half
     return lerpHex(GRAY, WHITE, t * 2)
@@ -323,7 +323,7 @@ const ScatterBubbleChart: FC<Props> = ({
         data: [
           // Top-right (高增高粘) – 明星人群：蓝色底
           [
-            { coord: [medianX, medianY], itemStyle: { color: 'rgba(59,130,246,0.08)' } },
+            { coord: [medianX, medianY], itemStyle: { color: 'rgba(217,119,87,0.08)' } },
             { coord: [xHigh, yHigh] },
           ],
           // Bottom-right (高增低粘) – 有量不粘：白底（透明）
@@ -338,7 +338,7 @@ const ScatterBubbleChart: FC<Props> = ({
           ],
           // Bottom-left (低增低粘) – 需警惕：红色底
           [
-            { coord: [xLow, yLow], itemStyle: { color: 'rgba(224,85,85,0.08)' } },
+            { coord: [xLow, yLow], itemStyle: { color: 'rgba(184,81,63,0.08)' } },
             { coord: [medianX, medianY] },
           ],
         ],
@@ -405,7 +405,7 @@ const ScatterBubbleChart: FC<Props> = ({
           color: COLORS.gray,
           formatter: (v: number) => `${v.toFixed(0)}%`,
         },
-        splitLine: { lineStyle: { color: '#F3F4F6' } },
+        splitLine: { lineStyle: { color: '#F0EDE2' } },
       },
       yAxis: {
         name: 'D/M 比 (%)',
@@ -427,7 +427,7 @@ const ScatterBubbleChart: FC<Props> = ({
           color: COLORS.gray,
           formatter: (v: number) => `${v.toFixed(0)}%`,
         },
-        splitLine: { lineStyle: { color: '#F3F4F6' } },
+        splitLine: { lineStyle: { color: '#F0EDE2' } },
       },
       graphic: [
         // ===== 4 象限标签（V2.3：业务动作型命名）=====
@@ -662,7 +662,7 @@ const ScatterBubbleChart: FC<Props> = ({
       {/* AI summary box — 投入优先级洞察 */}
       <div
         className="mt-3 p-4 rounded border text-xs leading-relaxed whitespace-pre-line"
-        style={{ backgroundColor: COLORS.cardBg, borderColor: COLORS.grayLight, color: '#374151' }}
+        style={{ backgroundColor: COLORS.cardBg, borderColor: COLORS.grayLight, color: '#3D3B33' }}
       >
         <div className="text-[11px] font-medium mb-1.5" style={{ color: COLORS.primary }}>
           📊 投入优先级洞察 <span className="font-normal text-gray-400">· 位置=趋势，气泡大小=剩余空间</span>

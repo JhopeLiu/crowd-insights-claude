@@ -327,7 +327,7 @@ const TopChanges: FC<Props> = ({
             step={5}
             value={minScale}
             onChange={e => setMinScale(Number(e.target.value))}
-            className="w-20 accent-[#1D4ED8]"
+            className="w-20 accent-[#C96442]"
           />
           <span className="text-xs text-gray-700 w-10 text-right tabular-nums">
             {minScale}万
@@ -346,7 +346,7 @@ const TopChanges: FC<Props> = ({
             step={1}
             value={minChangeRate}
             onChange={e => setMinChangeRate(Number(e.target.value))}
-            className="w-20 accent-[#1D4ED8]"
+            className="w-20 accent-[#C96442]"
           />
           <span className="text-xs text-gray-700 w-8 text-right tabular-nums">
             {minChangeRate}%
@@ -359,7 +359,7 @@ const TopChanges: FC<Props> = ({
         {/* Growing column */}
         <div
           className="flex flex-col h-[480px] rounded-lg p-3"
-          style={{ backgroundColor: 'rgba(59,130,246,0.06)' }}
+          style={{ backgroundColor: 'rgba(217,119,87,0.06)' }}
         >
           <div
             className="text-sm font-semibold mb-2 pb-1 border-b-2 flex items-center gap-1"
@@ -390,7 +390,7 @@ const TopChanges: FC<Props> = ({
         {/* Declining column */}
         <div
           className="flex flex-col h-[480px] rounded-lg p-3"
-          style={{ backgroundColor: 'rgba(224,85,85,0.05)' }}
+          style={{ backgroundColor: 'rgba(184,81,63,0.05)' }}
         >
           <div
             className="text-sm font-semibold mb-2 pb-1 border-b-2 flex items-center gap-1"

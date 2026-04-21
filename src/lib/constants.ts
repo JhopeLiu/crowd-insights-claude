@@ -8,43 +8,44 @@
  *  - COLORS：兼容旧用法的扁平导出
  */
 
-// === Layer 1: 原子色值 ===
+// === Layer 1: 原子色值 === (Claude warm palette — experiment/claude-style)
+// key 名保持原来的 blueXXX/grayXXX 以免破坏 THEME/COLORS 引用；只替换 hex 值
 const PALETTE = {
-  // 主色（蓝色系）
-  blue900: '#1E3A8A',
-  blue800: '#1E40AF',
-  blue700: '#1D4ED8',
-  blue500: '#3B82F6',
-  blue400: '#60A5FA',
-  blue300: '#93C5FD',
-  blue100: '#DBEAFE',
-  blue50:  '#EFF6FF',
+  // 主色（蓝 → 陶土色 coral/terracotta，Claude signature）
+  blue900: '#8F3D2B',  // 深陶土
+  blue800: '#A34E37',  // 暖棕红
+  blue700: '#C96442',  // ★ primary — Claude 招牌
+  blue500: '#D97757',  // ★ primaryLight — 浅珊瑚
+  blue400: '#E08B6E',
+  blue300: '#EBAD94',
+  blue100: '#F4EBE4',  // ★ tint — 暖米底
+  blue50:  '#FAF6F1',  // 极浅纸色
 
-  // 镜像图专用（红蓝男女对比，不跟主色联动）
+  // 镜像图专用（业务语义强，不动）
   pink:       '#E8A8A8',
   pinkDark:   '#D67B7B',
   skyBlue:    '#A8C8E8',
   skyBlueDark:'#6BA3D6',
 
-  // 灰阶
-  gray900: '#111827',
-  gray800: '#1F2937',
-  gray700: '#374151',
-  gray600: '#4B5563',
-  gray500: '#6B7280',
-  gray400: '#9CA3AF',
-  gray300: '#D1D5DB',
-  gray200: '#E5E7EB',
-  gray100: '#F3F4F6',
-  gray50:  '#F9FAFB',
+  // 灰阶（冷灰 → 暖米灰）
+  gray900: '#141413',  // 暖黑
+  gray800: '#26251D',
+  gray700: '#3D3B33',
+  gray600: '#5B5850',
+  gray500: '#82807A',
+  gray400: '#A8A69E',
+  gray300: '#CFCCBF',
+  gray200: '#E8E6DC',  // 暖米灰（border）
+  gray100: '#F0EDE2',
+  gray50:  '#F7F4EC',
 
-  // 警示红
-  red500:  '#E05555',
-  red400:  '#F87171',
-  red50:   '#FEF2F2',
+  // 警示红（偏砖红，更沉）
+  red500:  '#B8513F',
+  red400:  '#CC6952',
+  red50:   '#F8E8E2',
 
   // 辅助
-  gold:    '#D4A017',
+  gold:    '#B88A3C',   // 暖金（非亮金）
   white:   '#FFFFFF',
   black:   '#000000',
 } as const
@@ -76,10 +77,10 @@ export const THEME = {
 
   // 语义色
   semantic: {
-    positive:    PALETTE.blue500,         // 正向数据
-    positiveBg:  'rgba(59,130,246,0.06)', // 正向列背景 tint
-    negative:    PALETTE.red500,          // 负向数据
-    negativeBg:  'rgba(224,85,85,0.06)',  // 负向列背景 tint
+    positive:    PALETTE.blue500,         // 正向数据（现为浅珊瑚）
+    positiveBg:  'rgba(217,119,87,0.06)', // 正向列背景 tint（coral）
+    negative:    PALETTE.red500,          // 负向数据（现为砖红）
+    negativeBg:  'rgba(184,81,63,0.06)',  // 负向列背景 tint（brick）
     neutral:     PALETTE.gray500,
   },
 
@@ -117,8 +118,8 @@ export const THEME = {
     tier2: PALETTE.blue500,
     tier3: PALETTE.blue300,
     // 气泡图象限背景
-    quadrantStar: 'rgba(59,130,246,0.08)',   // 右上-明星 蓝
-    quadrantWarn: 'rgba(224,85,85,0.08)',    // 左下-警惕 红
+    quadrantStar: 'rgba(217,119,87,0.08)',   // 右上-核心引擎 coral
+    quadrantWarn: 'rgba(184,81,63,0.08)',    // 左下-结构挤压 brick
     quadrantBlank:'rgba(255,255,255,0)',     // 其余白底
   },
 

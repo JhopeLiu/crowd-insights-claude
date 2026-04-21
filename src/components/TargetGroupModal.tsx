@@ -143,7 +143,7 @@ export default function TargetGroupModal({
             </label>
             <input
               type="text"
-              className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-[#1D4ED8] focus:border-[#1D4ED8]"
+              className="w-full border border-gray-300 rounded px-2.5 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-[#C96442] focus:border-[#C96442]"
               value={draft.label}
               onChange={(e) => setDraft((prev) => ({ ...prev, label: e.target.value }))}
               placeholder="输入目标群体名称"
@@ -164,7 +164,7 @@ export default function TargetGroupModal({
                 >
                   <input
                     type="checkbox"
-                    className="rounded border-gray-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                    className="rounded border-gray-300 text-[#C96442] focus:ring-[#C96442]"
                     checked={(draft.genderFilter ?? []).includes(g)}
                     onChange={() => toggleGender(g)}
                   />
@@ -188,7 +188,7 @@ export default function TargetGroupModal({
                 >
                   <input
                     type="checkbox"
-                    className="rounded border-gray-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                    className="rounded border-gray-300 text-[#C96442] focus:ring-[#C96442]"
                     checked={(draft.cityTierFilter ?? []).includes(t)}
                     onChange={() => toggleCityTier(t)}
                   />
@@ -212,7 +212,7 @@ export default function TargetGroupModal({
                 >
                   <input
                     type="checkbox"
-                    className="rounded border-gray-300 text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                    className="rounded border-gray-300 text-[#C96442] focus:ring-[#C96442]"
                     checked={(draft.ageGroupFilter ?? []).includes(a)}
                     onChange={() => toggleAge(a)}
                   />
@@ -235,9 +235,9 @@ export default function TargetGroupModal({
           <button
             type="button"
             className="px-4 py-2 text-sm font-medium text-white rounded transition-colors"
-            style={{ backgroundColor: '#1D4ED8' }}
+            style={{ backgroundColor: '#C96442' }}
             onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#1740B6')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#1D4ED8')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#C96442')}
             onClick={handleSave}
           >
             保存

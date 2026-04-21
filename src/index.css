@@ -1,12 +1,41 @@
 @import "tailwindcss";
 
+/* === Claude warm palette — override Tailwind defaults ===
+   任何 text-gray-500 / bg-blue-700 / border-gray-200 等默认类都会走这套暖色。
+   PALETTE 源见 src/lib/constants.ts（两者手动保持一致） */
+@theme {
+  --color-gray-50:  #F7F4EC;
+  --color-gray-100: #F0EDE2;
+  --color-gray-200: #E8E6DC;
+  --color-gray-300: #CFCCBF;
+  --color-gray-400: #A8A69E;
+  --color-gray-500: #82807A;
+  --color-gray-600: #5B5850;
+  --color-gray-700: #3D3B33;
+  --color-gray-800: #26251D;
+  --color-gray-900: #141413;
+
+  --color-blue-50:  #FAF6F1;
+  --color-blue-100: #F4EBE4;
+  --color-blue-300: #EBAD94;
+  --color-blue-400: #E08B6E;
+  --color-blue-500: #D97757;
+  --color-blue-700: #C96442;
+  --color-blue-800: #A34E37;
+  --color-blue-900: #8F3D2B;
+
+  --color-red-50:   #F8E8E2;
+  --color-red-400:  #CC6952;
+  --color-red-500:  #B8513F;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background: #ffffff;
-  color: #374151;
+  background: #FAF9F5;  /* 暖纸底（整站 canvas） */
+  color: #3D3B33;
 }
 
 #root {
@@ -22,9 +51,9 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: #CFCCBF;
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: #A8A69E;
 }

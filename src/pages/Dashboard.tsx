@@ -79,7 +79,7 @@ export default function Dashboard() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8]">
+    <div className="min-h-screen bg-[#FAF9F5]">
       {/* 顶部全宽标题条（title 左、filters 右） */}
       <header className="fixed left-0 right-0 top-0 z-40 border-b border-gray-200 bg-white px-8 py-3">
         <div className="flex items-center justify-between gap-6">
@@ -104,7 +104,7 @@ export default function Dashboard() {
         {/* ===== 增长驾驶舱 ===== */}
         <section id="cockpit" className="mb-10">
           <div className="mb-4 flex items-center gap-2">
-            <span className="h-5 w-1 rounded-sm bg-[#1D4ED8]" />
+            <span className="h-5 w-1 rounded-sm bg-[#C96442]" />
             <h2 className="text-base font-bold text-gray-800">增长驾驶舱</h2>
             <span className="text-xs text-gray-400">结论 + 核心指标 + 趋势</span>
           </div>
@@ -140,7 +140,7 @@ export default function Dashboard() {
         {/* ===== 人群概览 ===== */}
         <section id="overview" className="mb-10">
           <div className="mb-4 flex items-center gap-2">
-            <span className="h-5 w-1 rounded-sm bg-[#1D4ED8]" />
+            <span className="h-5 w-1 rounded-sm bg-[#C96442]" />
             <h2 className="text-base font-bold text-gray-800">人群概览</h2>
             <span className="text-xs text-gray-400">60 格结构的两个全局视角</span>
           </div>
@@ -171,7 +171,7 @@ export default function Dashboard() {
         {/* ===== 人群分析 ===== */}
         <section id="analysis" className="mb-10">
           <div className="mb-4 flex items-center gap-2">
-            <span className="h-5 w-1 rounded-sm bg-[#1D4ED8]" />
+            <span className="h-5 w-1 rounded-sm bg-[#C96442]" />
             <h2 className="text-base font-bold text-gray-800">人群分析</h2>
             <span className="text-xs text-gray-400">Top 变化 + 单格下钻</span>
           </div>

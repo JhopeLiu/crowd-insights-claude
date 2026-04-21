@@ -32,13 +32,13 @@ export default function SideNav({ activeSection }: SideNavProps) {
                 style={{
                   backgroundColor: 'transparent',
                   // 选中态：图标本身变亮绿色；默认：浅灰
-                  color: isActive ? COLORS.primaryLight : '#9CA3AF',
+                  color: isActive ? COLORS.primaryLight : '#A8A69E',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isActive) (e.currentTarget as HTMLElement).style.color = '#6B7280'
+                  if (!isActive) (e.currentTarget as HTMLElement).style.color = '#82807A'
                 }}
                 onMouseLeave={(e) => {
-                  if (!isActive) (e.currentTarget as HTMLElement).style.color = '#9CA3AF'
+                  if (!isActive) (e.currentTarget as HTMLElement).style.color = '#A8A69E'
                 }}
               >
                 <NavIcon id={id} />

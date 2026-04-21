@@ -68,12 +68,12 @@ const TrendChart: FC<Props> = ({ months, metric, startMonth, endMonth }) => {
         coord: [maxGrowthIdx, values[maxGrowthIdx]],
         symbol: 'circle',
         symbolSize: 10,
-        itemStyle: { color: '#3B82F6' },
+        itemStyle: { color: '#D97757' },
         label: {
           show: true,
           formatter: `最高增长 ${formatPct(maxGrowthRate)}`,
           fontSize: 10,
-          color: '#3B82F6',
+          color: '#D97757',
           position: 'top',
         },
       })
@@ -84,12 +84,12 @@ const TrendChart: FC<Props> = ({ months, metric, startMonth, endMonth }) => {
         coord: [maxDeclineIdx, values[maxDeclineIdx]],
         symbol: 'circle',
         symbolSize: 10,
-        itemStyle: { color: '#E05555' },
+        itemStyle: { color: '#B8513F' },
         label: {
           show: true,
           formatter: `最大下降 ${formatPct(maxDeclineRate)}`,
           fontSize: 10,
-          color: '#E05555',
+          color: '#B8513F',
           position: 'bottom',
         },
       })
@@ -114,18 +114,18 @@ const TrendChart: FC<Props> = ({ months, metric, startMonth, endMonth }) => {
       xAxis: {
         type: 'category' as const,
         data: labels,
-        axisLabel: { fontSize: 11, color: '#6B7280' },
-        axisLine: { lineStyle: { color: '#E5E7EB' } },
+        axisLabel: { fontSize: 11, color: '#82807A' },
+        axisLine: { lineStyle: { color: '#E8E6DC' } },
         axisTick: { show: false },
       },
       yAxis: {
         type: 'value' as const,
         axisLabel: {
           fontSize: 11,
-          color: '#6B7280',
+          color: '#82807A',
           formatter: (v: number) => formatWan(v),
         },
-        splitLine: { lineStyle: { color: '#F3F4F6' } },
+        splitLine: { lineStyle: { color: '#F0EDE2' } },
       },
       series: [
         {
@@ -134,8 +134,8 @@ const TrendChart: FC<Props> = ({ months, metric, startMonth, endMonth }) => {
           smooth: true,
           symbol: 'circle',
           symbolSize: 4,
-          lineStyle: { color: '#1D4ED8', width: 2 },
-          itemStyle: { color: '#1D4ED8' },
+          lineStyle: { color: '#C96442', width: 2 },
+          itemStyle: { color: '#C96442' },
           areaStyle: {
             color: {
               type: 'linear' as const,

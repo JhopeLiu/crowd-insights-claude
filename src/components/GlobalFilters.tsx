@@ -143,7 +143,7 @@ function DemographicDropdown<T extends string>({
               checked={allSelected}
               ref={el => { if (el) el.indeterminate = !allSelected && !isEmpty }}
               onChange={toggleAll}
-              className="h-3 w-3 accent-[#1D4ED8]"
+              className="h-3 w-3 accent-[#C96442]"
             />
             <span className="text-[11px] text-gray-600">全选</span>
           </label>
@@ -157,7 +157,7 @@ function DemographicDropdown<T extends string>({
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggle(o)}
-                    className="h-3 w-3 accent-[#1D4ED8]"
+                    className="h-3 w-3 accent-[#C96442]"
                   />
                   <span className="text-[11px] text-gray-700">{o}</span>
                 </label>

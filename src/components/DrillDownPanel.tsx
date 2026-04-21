@@ -165,7 +165,7 @@ function buildDualAxisOption(
       right: 0,
       itemWidth: 10,
       itemHeight: 8,
-      textStyle: { fontSize: 10, color: '#6B7280' },
+      textStyle: { fontSize: 10, color: '#82807A' },
       data: [metricLabel, '占比'],
     },
     xAxis: {
@@ -182,7 +182,7 @@ function buildDualAxisOption(
           fontSize: 10,
           formatter: (v: number) => formatWan(v),
         },
-        splitLine: { lineStyle: { type: 'dashed', color: '#eee' } },
+        splitLine: { lineStyle: { type: 'dashed', color: '#E8E6DC' } },
       },
       {
         type: 'value',
@@ -348,15 +348,15 @@ export default function DrillDownPanel({
   // DAU: bright green bar + dark green line
   const dauOption = buildDualAxisOption(
     dauHistory,
-    '#3B82F6', // COLORS.primaryLight - bright green
-    '#1D4ED8', // COLORS.primary - dark green
+    '#D97757', // COLORS.primaryLight - bright green
+    '#C96442', // COLORS.primary - dark green
     'DAU',
   )
   // MAU: light gray bar + near-black line
   const mauOption = buildDualAxisOption(
     mauHistory,
-    '#D1D5DB', // light gray
-    '#111827', // near-black
+    '#CFCCBF', // light gray
+    '#141413', // near-black
     'MAU',
   )
 
@@ -372,7 +372,7 @@ export default function DrillDownPanel({
     <div
       className={`rounded-md p-2.5 border ${
         emphasized
-          ? 'border-[#1D4ED8]/30 bg-[#F5F8FD]'
+          ? 'border-[#C96442]/30 bg-[#F4EBE4]'
           : 'border-gray-100 bg-white'
       }`}
     >
@@ -383,7 +383,7 @@ export default function DrillDownPanel({
         </div>
         <div
           className={`text-[11px] font-medium tabular-nums ${
-            rateValue >= 0 ? 'text-[#3B82F6]' : 'text-[#E05555]'
+            rateValue >= 0 ? 'text-[#D97757]' : 'text-[#B8513F]'
           }`}
         >
           {compareLabel} {rateText}

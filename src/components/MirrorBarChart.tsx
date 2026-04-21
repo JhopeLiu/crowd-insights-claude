@@ -312,7 +312,7 @@ function buildOption(
         color: COLORS.gray,
         formatter: (v: number) => formatWan(Math.abs(v)),
       },
-      splitLine: { lineStyle: { color: '#F3F4F6' } },
+      splitLine: { lineStyle: { color: '#F0EDE2' } },
     },
     yAxis: {
       type: 'category' as const,
